@@ -28,8 +28,8 @@ from dateutil.relativedelta import relativedelta
 # ════════════════════════════════════════════════════════════════════
 # CONFIGURATION
 # ════════════════════════════════════════════════════════════════════
-DEFAULT_DATA_DIR = "drive/MyDrive/datasets/CSD/data"
-OUTPUT_DIR = "drive/MyDrive/datasets/MAG CHALLENGE/processed"
+DEFAULT_DATA_DIR = "/home/mseydifaye/Projets/MAG Energie/data"
+OUTPUT_DIR = "/home/mseydifaye/Projets/MAG Energie/processed"
 OUTPUT_CSV = "opportunities.csv"
 CUTOFF_DAY = 7
 OFFSET = 1
@@ -40,7 +40,7 @@ N_SELECT_MAX = 100
 N_SELECT_DEFAULT = 50
 
 # ── Sous-répertoires standardisés ────────────────────────────────────
-TRAINING_DIR = os.path.join(OUTPUT_DIR, "TRAINING")
+TRAINING_DIR = os.path.join(OUTPUT_DIR, "TRAIN")
 TEST_DIR = os.path.join(OUTPUT_DIR, "TEST")
 CACHE_DIR = os.path.join(OUTPUT_DIR, "CACHE")
 MODELS_DIR = os.path.join(OUTPUT_DIR, "MODELS")
@@ -757,10 +757,20 @@ def get_inference_dataset(
     use_cache: bool = True,
 ) -> pl.DataFrame:
     """
-    Charge dataset.parquet si disponible, sinon reconstruit.
+    Charge dataset.parquet ou TRAIN/dataset.parquet si disponible.
     Filtre ensuite sur les target_months.
+
+    Priorité:
+    1. TRAIN/dataset.parquet (contient toutes les features ML engineered)
+    2. CACHE/dataset.parquet (contient base features)
+    3. Reconstruit depuis données brutes
     """
-    if use_cache and os.path.exists(CACHE_FILE):
+    train_file = os.path.join(TRAINING_DIR, "dataset.parquet")
+
+    if use_cache and os.path.exists(train_file):
+        print(f"⚡ Chargement TRAIN dataset → {train_file}")
+        full_df = pl.read_parquet(train_file)
+    elif use_cache and os.path.exists(CACHE_FILE):
         print(f"⚡ Chargement cache → {CACHE_FILE}")
         full_df = pl.read_parquet(CACHE_FILE)
     else:
